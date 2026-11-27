@@ -7,33 +7,58 @@ import {
   createMessage,
   drawSuggestions,
 } from "@/lib/chat/messages";
+import {
+  clearConversation,
+  loadConversation,
+  saveConversation,
+} from "@/lib/chat/storage";
 import type { Message } from "@/lib/chat/types";
 import {
   createEngineState,
   defaultRng,
   konamiReply,
   respond,
+  type EngineState,
   type MoodId,
 } from "@/lib/engine";
 
-export function useChat() {
-  const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
+/**
+ * @param restore  `true` une fois dans le navigateur : l'état initial est alors
+ * relu depuis la sauvegarde. Au rendu serveur (et pendant l'hydratation), il
+ * vaut `false` et l'on part du message d'accueil, identique des deux côtés.
+ */
+export function useChat(restore: boolean) {
+  // Initialiseurs paresseux : la sauvegarde n'est lue qu'une fois, au montage.
+  const [saved] = useState(() => (restore ? loadConversation() : null));
+  const [messages, setMessages] = useState<Message[]>(
+    () => saved?.messages ?? [WELCOME_MESSAGE],
+  );
   /** Phrase affichée pendant la réflexion, ou `null` quand il est disponible. */
   const [thinkingLine, setThinkingLine] = useState<string | null>(null);
-  const [mood, setMood] = useState<MoodId>("neutre");
+  const [mood, setMood] = useState<MoodId>(() => saved?.mood ?? "neutre");
   const [suggestions, setSuggestions] = useState<string[]>(INITIAL_SUGGESTIONS);
+  const [initialEngine] = useState<EngineState>(
+    () => saved?.engine ?? createEngineState(),
+  );
 
   // La mémoire du moteur ne sert pas à l'affichage : un ref suffit.
-  const engineState = useRef(createEngineState());
+  const engineState = useRef(initialEngine);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isThinking = thinkingLine !== null;
+
+  // Sauvegarde après chaque réponse (jamais au milieu d'une réflexion, ni
+  // avant d'avoir relu la sauvegarde existante).
+  useEffect(() => {
+    if (!restore || isThinking) return;
+    saveConversation({ messages, engine: engineState.current, mood });
+  }, [restore, isThinking, messages, mood]);
 
   useEffect(() => {
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);
-
-  const isThinking = thinkingLine !== null;
 
   function sendMessage(text: string) {
     const question = text.trim();
@@ -73,6 +98,18 @@ export function useChat() {
     setMood(result.mood);
   }
 
+  /** Efface tout : messages, mémoire de mauvaise foi, humeur et sauvegarde. */
+  function resetConversation() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    engineState.current = createEngineState();
+    clearConversation();
+    setMessages([WELCOME_MESSAGE]);
+    setMood("neutre");
+    setThinkingLine(null);
+    setSuggestions(INITIAL_SUGGESTIONS);
+  }
+
   return {
     messages,
     thinkingLine,
@@ -82,5 +119,6 @@ export function useChat() {
     sendMessage,
     shuffleSuggestions,
     triggerKonami,
+    resetConversation,
   };
 }

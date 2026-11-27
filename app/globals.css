@@ -11,22 +11,24 @@
   --color-paper: #fdfbf8;
   --color-sand: #f0d4a9;
 
-  /* Texte */
+  /* Texte — contrastes vérifiés WCAG AA (≥ 4,5:1 sur blanc, crème et bulles) */
   --color-ink: #30251f;
-  --color-ink-soft: #806c5c;
-  --color-muted: #9b897a;
-  --color-muted-strong: #927b69;
-  --color-faint: #a99a8d;
+  --color-ink-soft: #6f5d4f;
+  --color-muted: #75624f;
 
   /* Bordures */
   --color-line: #e7d9c8;
   --color-line-soft: #eee5dc;
   --color-line-strong: #ddcbb7;
 
-  /* Accent (terracotta) */
+  /*
+   * Accent (terracotta).
+   * `accent` est décoratif (bordures, points, fonds) : trop clair pour du texte.
+   * Pour le texte et les boutons pleins, utiliser `accent-strong` (≥ 5:1).
+   */
   --color-accent: #e87950;
-  --color-accent-hover: #c95f39;
-  --color-accent-strong: #a94d31;
+  --color-accent-strong: #94402a;
+  --color-accent-hover: #7a3422;
   --color-accent-soft: #f4d7c5;
   --color-accent-tint: #fff1e9;
 
@@ -64,10 +66,11 @@
  * « neutre » garde exactement la palette d'origine.
  */
 [data-mood]:not([data-mood="neutre"]) {
-  --color-accent-hover: color-mix(in oklab, var(--color-accent) 82%, black);
-  --color-accent-strong: color-mix(in oklab, var(--color-accent) 70%, black);
-  --color-accent-soft: color-mix(in oklab, var(--color-accent) 28%, white);
-  --color-accent-tint: color-mix(in oklab, var(--color-accent) 10%, white);
+  /* Mélange sRGB : valeurs prévisibles, contrastes vérifiés pour chaque humeur. */
+  --color-accent-strong: color-mix(in srgb, var(--color-accent) 58%, black);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 46%, black);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 28%, white);
+  --color-accent-tint: color-mix(in srgb, var(--color-accent) 10%, white);
 }
 
 [data-mood="inspire"] { --color-accent: #7c5cd6; --color-sand: #e3d9f7; }
@@ -81,4 +84,10 @@
 body {
   background: var(--color-cream);
   color: var(--color-ink);
+}
+
+/* Focus clavier toujours visible, dans la couleur de l'humeur. */
+:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
 }

@@ -16,7 +16,11 @@ export function MessageList({ messages, thinkingLine, onSpeak }: MessageListProp
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
   }, [messages, thinkingLine]);
 
   return (

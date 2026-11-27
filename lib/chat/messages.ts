@@ -52,7 +52,11 @@ export function drawSuggestions(current: readonly string[], rng: Rng, count = 3)
 
 let nextId = 0;
 
+/**
+ * L'horodatage rend l'identifiant unique même après un rechargement de page,
+ * quand des messages sauvegardés côtoient de nouveaux messages.
+ */
 export function createMessage(role: Role, content: string, mood?: MoodId): Message {
   nextId += 1;
-  return { id: `${role}-${nextId}`, role, content, mood };
+  return { id: `${role}-${Date.now().toString(36)}-${nextId}`, role, content, mood };
 }

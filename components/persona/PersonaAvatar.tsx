@@ -8,11 +8,11 @@ export function PersonaAvatar() {
   const { emoji, label } = MOODS[mood];
 
   return (
-    <div className="relative my-8">
+    <div className="relative my-6 md:my-8">
       <div
         role="img"
         aria-label={`Monsieur N’importequoi, humeur : ${label}`}
-        className="flex h-64 w-64 items-center justify-center rounded-full bg-sand text-[125px] shadow-inner transition-colors duration-700"
+        className="flex h-36 w-36 items-center justify-center rounded-full bg-sand text-[70px] shadow-inner transition-colors duration-700 md:h-64 md:w-64 md:text-[125px]"
       >
         {/* La clé change avec l'humeur : l'emoji est recréé et l'animation rejouée. */}
         <span
