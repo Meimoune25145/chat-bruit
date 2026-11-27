@@ -1,0 +1,28 @@
+import { useEffect, useRef } from "react";
+import type { Message } from "@/lib/chat/types";
+import { MessageBubble } from "./MessageBubble";
+
+export function MessageList({ messages }: { messages: Message[] }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Fait défiler le conteneur (et lui seul, pas la page) jusqu'au dernier message.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+  }, [messages]);
+
+  return (
+    <div
+      ref={containerRef}
+      role="log"
+      aria-live="polite"
+      aria-label="Conversation avec Monsieur N’importequoi"
+      className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-paper p-5"
+    >
+      {messages.map((message) => (
+        <MessageBubble key={message.id} message={message} />
+      ))}
+    </div>
+  );
+}
