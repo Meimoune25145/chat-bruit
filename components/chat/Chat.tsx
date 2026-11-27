@@ -1,13 +1,13 @@
 "use client";
 
 import { useChat } from "@/hooks/useChat";
-import { SUGGESTIONS } from "@/lib/chat/replies";
+import { SUGGESTIONS } from "@/lib/chat/messages";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
 import { Suggestions } from "./Suggestions";
 
 export function Chat() {
-  const { messages, sendMessage } = useChat();
+  const { messages, thinkingLine, isThinking, sendMessage } = useChat();
 
   return (
     // Hauteur fixe (bornée par l'écran) : c'est elle qui permet à la liste
@@ -21,17 +21,28 @@ export function Chat() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-bold text-green-700">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-green-500" />
-          En pleine réflexion
-        </div>
+        {isThinking ? (
+          <div className="flex items-center gap-2 text-xs font-bold text-accent-strong">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent motion-safe:animate-ping" />
+            En pleine réflexion…
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 text-xs font-bold text-green-700">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-green-500" />
+            Disponible (hélas)
+          </div>
+        )}
       </div>
 
-      <MessageList messages={messages} />
+      <MessageList messages={messages} thinkingLine={thinkingLine} />
 
       <div className="border-t border-line-soft p-5">
-        <Suggestions suggestions={SUGGESTIONS} onPick={sendMessage} />
-        <Composer onSend={sendMessage} />
+        <Suggestions
+          suggestions={SUGGESTIONS}
+          onPick={sendMessage}
+          disabled={isThinking}
+        />
+        <Composer onSend={sendMessage} busy={isThinking} />
 
         <p className="mt-3 text-center text-[10px] text-faint">
           Attention : toute ressemblance avec un raisonnement logique serait

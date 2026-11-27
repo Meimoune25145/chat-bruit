@@ -1,16 +1,22 @@
 import { useEffect, useRef } from "react";
 import type { Message } from "@/lib/chat/types";
 import { MessageBubble } from "./MessageBubble";
+import { TypingIndicator } from "./TypingIndicator";
 
-export function MessageList({ messages }: { messages: Message[] }) {
+type MessageListProps = {
+  messages: Message[];
+  thinkingLine: string | null;
+};
+
+export function MessageList({ messages, thinkingLine }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Fait défiler le conteneur (et lui seul, pas la page) jusqu'au dernier message.
+  // Fait défiler le conteneur (et lui seul, pas la page) jusqu'en bas.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-  }, [messages]);
+  }, [messages, thinkingLine]);
 
   return (
     <div
@@ -23,6 +29,7 @@ export function MessageList({ messages }: { messages: Message[] }) {
       {messages.map((message) => (
         <MessageBubble key={message.id} message={message} />
       ))}
+      {thinkingLine && <TypingIndicator line={thinkingLine} />}
     </div>
   );
 }

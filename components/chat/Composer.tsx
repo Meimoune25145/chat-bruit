@@ -1,12 +1,20 @@
 import { useState } from "react";
 
-export function Composer({ onSend }: { onSend: (text: string) => void }) {
+type ComposerProps = {
+  onSend: (text: string) => void;
+  /** Vrai pendant que Monsieur réfléchit : on peut écrire, pas envoyer. */
+  busy?: boolean;
+};
+
+export function Composer({ onSend, busy }: ComposerProps) {
   const [input, setInput] = useState("");
+  const canSend = input.trim().length > 0 && !busy;
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
+        if (!canSend) return;
         onSend(input);
         setInput("");
       }}
@@ -27,9 +35,9 @@ export function Composer({ onSend }: { onSend: (text: string) => void }) {
       <button
         type="submit"
         className="rounded-xl bg-accent px-5 py-3 font-bold text-white transition hover:bg-accent-hover disabled:opacity-40"
-        disabled={!input.trim()}
+        disabled={!canSend}
       >
-        Envoyer ↗
+        {busy ? "Il réfléchit…" : "Envoyer ↗"}
       </button>
     </form>
   );
