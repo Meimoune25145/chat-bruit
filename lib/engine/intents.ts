@@ -1,5 +1,5 @@
 import { normalize, singular } from "./text";
-import type { IntentId } from "./types";
+import type { EasterEggId, IntentId } from "./types";
 
 type IntentDefinition = {
   id: IntentId;
@@ -16,6 +16,14 @@ type IntentDefinition = {
  * avant les intentions génériques (« pourquoi », « est-ce que »).
  */
 const INTENTS: IntentDefinition[] = [
+  {
+    id: "excuse",
+    keywords: ["pardon", "desole", "desolee", "excuse", "excusez", "je m excuse"],
+  },
+  {
+    id: "blague",
+    keywords: ["blague", "drole", "fais moi rire", "faites moi rire", "humour", "rigoler", "marrant"],
+  },
   {
     id: "insulte",
     keywords: ["nul", "idiot", "bete", "stupide", "debile", "imbecile", "naze", "ridicule", "con", "abruti", "inutile"],
@@ -125,4 +133,23 @@ export const INTENTS_WITHOUT_OPENING: ReadonlySet<IntentId> = new Set([
   "salutation",
   "merci",
   "acquiescement",
+  "excuse",
+  "blague",
+  "easterEgg",
 ]);
+
+/** Mots secrets qui court-circuitent la conversation normale. */
+export function detectEasterEgg(text: string): EasterEggId | null {
+  const padded = ` ${normalize(text)} `;
+  if (padded.includes(" 42 ")) return "42";
+  if (padded.includes(" viveris ")) return "viveris";
+  if (padded.includes(" nuit de l info ") || padded.includes(" ndi ")) return "ndi";
+  return null;
+}
+
+/** Message écrit en majuscules (au moins 6 lettres, 80 % de capitales). */
+export function isShouting(text: string): boolean {
+  const letters = text.match(/\p{L}/gu) ?? [];
+  const capitals = text.match(/\p{Lu}/gu) ?? [];
+  return letters.length >= 6 && capitals.length / letters.length >= 0.8;
+}

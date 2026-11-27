@@ -1,4 +1,4 @@
-import type { IntentId } from "./types";
+import type { EasterEggId, IntentId } from "./types";
 
 /*
  * Tout le texte de Monsieur N'importequoi.
@@ -161,7 +161,56 @@ export const PRESENTATION = [
 ];
 
 /** Réponses propres à chaque intention (hors « general » et « presentation »). */
-export const CORES: Record<Exclude<IntentId, "general" | "presentation">, string[]> = {
+export const SHOUT_REACTIONS = [
+  "POURQUOI CRIEZ-VOUS ?… Pardon. Pourquoi criez-vous ? Je ne suis pas sourd, je suis philosophe.",
+  "Holà, baissez le volume ! Mes pensées sont fragiles, elles tombent quand on crie.",
+  "Je ne réponds pas aux majuscules. Bon, d’accord, juste cette fois.",
+];
+
+export const SULK_PREFIXES = [
+  "Hmpf. Je boude encore un peu, mais je réponds par professionnalisme.",
+  "Je vous en veux toujours. Bon.",
+  "(Il vous regarde de travers, puis soupire.)",
+  "Je n’ai pas oublié ce que vous m’avez dit. Mais passons.",
+];
+
+export const EASTER_EGGS: Record<EasterEggId, string[]> = {
+  "42": [
+    "42 ! Enfin quelqu’un qui connaît la réponse. Il ne nous manque plus que la question. 🌌",
+    "Ne prononcez pas ce nombre à la légère. La dernière fois, une serviette a disparu de ma salle de bain.",
+  ],
+  viveris: [
+    "Viveris ? Ce sont eux qui m’ont lancé le défi de cette nuit. Je leur dois mon existence. Je ne leur pardonnerai jamais. 💙",
+    "Ah, Viveris… On dit qu’ils construisent des logiciels sérieux. Moi, je suis leur pire cauchemar : un logiciel qui ne sert à rien.",
+  ],
+  ndi: [
+    "La Nuit de l’Info, c’est une nuit entière à coder sans dormir. Moi, je fais pareil, mais sans coder. Et en dormant. 🌙",
+    "Toute la nuit à travailler, pendant que la lune bosse à mi-temps ? Il y a une injustice cosmique quelque part.",
+  ],
+};
+
+/** Réponses au code Konami (↑ ↑ ↓ ↓ ← → ← → B A). */
+export const KONAMI_REPLIES = [
+  "↑↑↓↓←→←→BA… Vous avez trouvé le code secret ! Je passe en mode COSMIQUE : je comprends enfin l’univers. Ah non, c’est reparti. 🌌",
+  "Code cosmique activé. Je vois tout : le passé, le futur, et la chaussette derrière votre radiateur. 🤯",
+  "Vous avez tapé le code interdit. Quelque part, une fourchette vient de se réveiller. ✨",
+];
+
+export const CORES: Record<
+  Exclude<IntentId, "general" | "presentation" | "easterEgg">,
+  string[]
+> = {
+  excuse: [
+    "Excuses acceptées. Je les range avec les autres, dans la boîte à chaussures des réconciliations. 🤝",
+    "Bon. Je vous pardonne. Mais je le note quand même dans mon carnet secret.",
+    "Des excuses ! C’est rare et précieux, comme une chaussette qui revient de la machine avec sa jumelle.",
+  ],
+  blague: [
+    "C’est l’histoire d’une chaussette qui entre dans un bar. Elle en ressort seule. Personne n’a jamais retrouvé l’autre. Fin. Oui, c’est une tragédie.",
+    "Qu’est-ce qui est jaune et qui attend ? Jonathan. Je ne sais pas qui est Jonathan, mais il attend depuis longtemps.",
+    "Un escargot dit à une tortue : « Tu vas trop vite. » La tortue répond : « C’est toi qui vas trop lentement. » Ils ne se sont plus jamais reparlé. C’était il y a quatre mètres.",
+    "J’avais une blague sur le temps qui passe. Mais elle est déjà finie.",
+  ],
   pourquoi: [
     "Pourquoi ? Parce que. C’est la réponse la plus ancienne du monde, et aucun enfant de quatre ans n’a jamais réussi à la réfuter.",
     "Si {sujet}, ça n’avait aucune raison d’exister, ce serait absurde. Or ça existe. Donc la raison, c’est l’absurde. CQFD.",

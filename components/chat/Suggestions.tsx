@@ -1,15 +1,24 @@
 type SuggestionsProps = {
   suggestions: string[];
   onPick: (suggestion: string) => void;
+  onShuffle: () => void;
   disabled?: boolean;
 };
 
-export function Suggestions({ suggestions, onPick, disabled }: SuggestionsProps) {
+export function Suggestions({ suggestions, onPick, onShuffle, disabled }: SuggestionsProps) {
   return (
     <div className="mb-5">
-      <p className="mb-3 text-xs font-bold text-muted">
-        BESOIN D’INSPIRATION ?
-      </p>
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-xs font-bold text-muted">BESOIN D’INSPIRATION ?</p>
+        <button
+          type="button"
+          onClick={onShuffle}
+          disabled={disabled}
+          className="rounded-full px-2 py-1 text-xs font-bold text-muted transition enabled:hover:bg-accent-tint enabled:hover:text-accent-strong disabled:opacity-50"
+        >
+          🎲 Autres idées
+        </button>
+      </div>
 
       <div className="flex flex-wrap gap-2">
         {suggestions.map((suggestion) => (

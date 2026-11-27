@@ -6,9 +6,10 @@ import { TypingIndicator } from "./TypingIndicator";
 type MessageListProps = {
   messages: Message[];
   thinkingLine: string | null;
+  onSpeak?: (text: string) => void;
 };
 
-export function MessageList({ messages, thinkingLine }: MessageListProps) {
+export function MessageList({ messages, thinkingLine, onSpeak }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Fait défiler le conteneur (et lui seul, pas la page) jusqu'en bas.
@@ -27,7 +28,7 @@ export function MessageList({ messages, thinkingLine }: MessageListProps) {
       className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-paper p-5"
     >
       {messages.map((message) => (
-        <MessageBubble key={message.id} message={message} />
+        <MessageBubble key={message.id} message={message} onSpeak={onSpeak} />
       ))}
       {thinkingLine && <TypingIndicator line={thinkingLine} />}
     </div>

@@ -19,7 +19,22 @@ export type IntentId =
   | "argent"
   | "pourquoi"
   | "ouinon"
+  | "excuse"
+  | "blague"
+  | "easterEgg"
   | "general";
+
+export type MoodId =
+  | "neutre"
+  | "inspire"
+  | "vexe"
+  | "endormi"
+  | "complotiste"
+  | "ravi"
+  | "confus"
+  | "cosmique";
+
+export type EasterEggId = "42" | "viveris" | "ndi";
 
 /** Sujet extrait de la question, prêt à être réinjecté dans une phrase. */
 export type Topic = {
@@ -45,11 +60,15 @@ export type EngineState = {
   facts: Fact[];
   topics: Topic[];
   userName: string | null;
+  mood: MoodId;
+  /** Nombre de messages pendant lesquels il boude encore. */
+  sulk: number;
 };
 
 export type EngineReply = {
   reply: string;
   intent: IntentId;
+  mood: MoodId;
   /** Phrase affichée pendant que Monsieur « réfléchit ». */
   thinkingLine: string;
   /** Durée de la réflexion simulée, en millisecondes. */

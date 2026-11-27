@@ -1,6 +1,13 @@
 import type { Message } from "@/lib/chat/types";
+import { MOODS } from "@/lib/engine";
 
-export function MessageBubble({ message }: { message: Message }) {
+type MessageBubbleProps = {
+  message: Message;
+  /** Fourni seulement si la synthèse vocale est disponible. */
+  onSpeak?: (text: string) => void;
+};
+
+export function MessageBubble({ message, onSpeak }: MessageBubbleProps) {
   const isBot = message.role === "bot";
 
   return (
@@ -13,7 +20,7 @@ export function MessageBubble({ message }: { message: Message }) {
           isBot ? "bg-sand" : "bg-avatar-user"
         }`}
       >
-        {isBot ? "🤨" : "👤"}
+        {isBot ? MOODS[message.mood ?? "neutre"].emoji : "👤"}
       </div>
 
       <div
@@ -27,6 +34,17 @@ export function MessageBubble({ message }: { message: Message }) {
           {isBot ? "Monsieur N’importequoi : " : "Vous : "}
         </span>
         {message.content}
+        {isBot && onSpeak && (
+          <button
+            type="button"
+            onClick={() => onSpeak(message.content)}
+            aria-label="Écouter cette réponse"
+            title="Écouter"
+            className="ml-2 inline-block rounded-full px-1 align-middle text-xs opacity-50 transition hover:bg-white hover:opacity-100"
+          >
+            🔊
+          </button>
+        )}
       </div>
     </div>
   );
