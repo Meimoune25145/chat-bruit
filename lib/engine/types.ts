@@ -1,7 +1,23 @@
 /** Générateur de nombres aléatoires dans [0, 1). Injectable pour les tests. */
 export type Rng = () => number;
 
-export type IntentId =
+/** Domaines thématiques : chacun a ses réponses, ses analogies et ses chutes. */
+export type DomainIntent =
+  | "sens"
+  | "amour"
+  | "travail"
+  | "argent"
+  | "consommation"
+  | "nourriture"
+  | "animaux"
+  | "tech"
+  | "temps"
+  | "meteo"
+  | "etudes"
+  | "quotidien";
+
+/** Intentions « sociales » : on répond au geste, pas à un sujet. */
+export type SocialIntent =
   | "presentation"
   | "insulte"
   | "identite"
@@ -9,20 +25,13 @@ export type IntentId =
   | "salutation"
   | "merci"
   | "acquiescement"
-  | "sens"
-  | "amour"
-  | "travail"
-  | "nourriture"
-  | "animaux"
-  | "tech"
-  | "temps"
-  | "argent"
-  | "pourquoi"
-  | "ouinon"
   | "excuse"
-  | "blague"
-  | "easterEgg"
-  | "general";
+  | "blague";
+
+/** Intentions de « forme » : la tournure est connue, pas le domaine. */
+export type ShapeIntent = "pourquoi" | "ouinon";
+
+export type IntentId = DomainIntent | SocialIntent | ShapeIntent | "easterEgg" | "general";
 
 export type MoodId =
   | "neutre"
@@ -68,6 +77,10 @@ export type EngineState = {
 export type EngineReply = {
   reply: string;
   intent: IntentId;
+  /** Deuxième domaine détecté (ex. travail + consommation), sinon `null`. */
+  secondaryIntent: IntentId | null;
+  /** Le cœur de la réponse seul, sans intro ni chute (utile aux tests). */
+  core: string;
   mood: MoodId;
   /** Phrase affichée pendant que Monsieur « réfléchit ». */
   thinkingLine: string;

@@ -42,7 +42,8 @@ describe("detectIntent", () => {
     ["Pourquoi les poissons ne parlent-ils pas ?", "animaux"],
     ["Quel est le sens de la vie ?", "sens"],
     ["Pourquoi le lundi existe-t-il ?", "travail"],
-    ["Pourquoi le ciel est bleu ?", "pourquoi"],
+    ["Pourquoi le ciel est bleu ?", "meteo"], // « ciel » : indice météo faible, mais plus fort qu'un simple « pourquoi »
+    ["Pourquoi les montagnes sont pointues ?", "pourquoi"],
     ["Tu es nul", "insulte"],
     ["Bonjour !", "salutation"],
     ["Comment ça va ?", "etat"],
@@ -50,7 +51,7 @@ describe("detectIntent", () => {
     ["Raconte-moi une blague", "blague"],
     ["Pardon, désolé", "excuse"],
     ["Est-ce que demain existe ?", "temps"],
-    ["Quelle est la couleur du vent ?", "general"],
+    ["Quelle est la couleur du silence ?", "general"],
   ];
   for (const [question, expected] of cases) {
     it(`${question} → ${expected}`, () => {

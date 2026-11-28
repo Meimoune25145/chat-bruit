@@ -4,6 +4,9 @@ import type { Fact, Topic } from "./types";
 export function normalize(text: string): string {
   return text
     .toLowerCase()
+    // Les ligatures ne se décomposent pas en NFD : « cœur » deviendrait « c ur ».
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
@@ -88,15 +91,55 @@ export function meaningfulWords(text: string): Set<string> {
   return new Set(
     normalize(text)
       .split(" ")
-      .map(singular)
-      .filter((word) => word.length >= 4 && !STOP_WORDS.has(word)),
+      // Filtrer AVANT le singulier : « clés » (4 lettres) doit donner « cle ».
+      .filter((word) => word.length >= 4 && !STOP_WORDS.has(word))
+      .map(singular),
   );
 }
 
-/** Trouve de quoi parle la question, pour pouvoir le resservir. */
-export function extractTopic(text: string): Topic | null {
+/** Même racine ? « perd » / « perdent », « cle » / « cles », mais pas « montagne » / « montre ». */
+export function sharesStem(a: string, b: string): boolean {
+  const length = Math.min(a.length, b.length, 5);
+  return length >= 3 && a.slice(0, length) === b.slice(0, length);
+}
+
+/** Groupes nominaux trop vagues pour servir de sujet (« ce soir », « une fois »). */
+const VAGUE_HEADS = new Set(["soir", "fois", "coup", "truc", "trucs", "facon", "maniere", "moment"]);
+
+/**
+ * Celui qui fait l'action, rarement ce dont parle la question :
+ * dans « Pourquoi les humains travaillent… », le sujet, c'est le travail.
+ */
+const AGENT_HEADS = new Set(
+  ["humain", "humains", "gens", "homme", "hommes", "femme", "femmes", "adulte", "adultes", "francais", "personnes"].map(normalize),
+);
+
+/** Verbe inversé (« fera-t-il », « pense-t-on ») : pas un sujet. */
+const INVERTED_VERB = /-(?:t-)?(?:il|elle|on|ils|elles|je|tu|nous|vous)$/iu;
+
+export type TopicCandidate = Topic & {
+  /** Le nom principal, normalisé (« poisson » pour « les poissons »). */
+  head: string;
+  /** Vrai si c'est l'agent de la phrase (« les humains », « les gens »). */
+  agent: boolean;
+};
+
+function toCandidate(raw: string, head: string): TopicCandidate {
+  const apostrophes = raw.replace(/’/g, "'");
+  const plain = flipPossessives(
+    apostrophes.charAt(0).toLowerCase() + apostrophes.slice(1),
+  ).replace(/'/g, "’");
+  const normalizedHead = normalize(head);
+  return { plain, de: withDe(plain), head: normalizedHead, agent: AGENT_HEADS.has(normalizedHead) };
+}
+
+/** Tous les sujets possibles d'une question, dans leur ordre d'apparition. */
+export function extractTopics(text: string): TopicCandidate[] {
+  const candidates: TopicCandidate[] = [];
+
   for (const match of text.matchAll(TOPIC_PATTERN)) {
-    if (STOP_WORDS.has(normalize(match[2]))) continue;
+    const head = normalize(match[2]);
+    if (STOP_WORDS.has(head) || VAGUE_HEADS.has(head) || INVERTED_VERB.test(match[2])) continue;
 
     let raw = match[1].replace(/-+$/, "");
     // Garde un nom propre qui suit : « la tour Eiffel », « le pont Neuf ».
@@ -104,21 +147,29 @@ export function extractTopic(text: string): Topic | null {
     const properNoun = /^\s+(\p{Lu}[\p{L}-]+)/u.exec(after);
     if (properNoun) raw += ` ${properNoun[1]}`;
 
-    raw = raw.replace(/’/g, "'");
-    const plain = flipPossessives(raw.charAt(0).toLowerCase() + raw.slice(1)).replace(/'/g, "’");
-    return { plain, de: withDe(plain) };
+    candidates.push(toCandidate(raw, match[2]));
   }
+  if (candidates.length > 0) return candidates;
 
   // Pas de groupe nominal : on se rabat sur le mot le plus long et le plus parlant.
-  const candidates = text
+  const words = text
     .split(/[^\p{L}-]+/u)
     .map((word) => word.replace(/^-+|-+$/g, ""))
-    .filter((word) => word.length >= 5 && !STOP_WORDS.has(normalize(word)));
-  if (candidates.length === 0) return null;
+    .filter(
+      (word) =>
+        word.length >= 5 && !STOP_WORDS.has(normalize(word)) && !INVERTED_VERB.test(word),
+    );
+  if (words.length === 0) return [];
 
-  const longest = candidates.reduce((a, b) => (b.length > a.length ? b : a));
+  const longest = words.reduce((a, b) => (b.length > a.length ? b : a));
   const plain = `« ${longest.toLowerCase()} »`;
-  return { plain, de: `de ${plain}` };
+  return [{ plain, de: `de ${plain}`, head: normalize(longest), agent: false }];
+}
+
+/** Le premier sujet trouvé dans la question (voir aussi `extractTopics`). */
+export function extractTopic(text: string): Topic | null {
+  const [first] = extractTopics(text);
+  return first ? { plain: first.plain, de: first.de } : null;
 }
 
 const NAME_PATTERN =

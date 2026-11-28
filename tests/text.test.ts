@@ -7,6 +7,7 @@ import {
   extractTopic,
   flipPossessives,
   normalize,
+  sharesStem,
   withDe,
 } from "../lib/engine/text";
 
@@ -91,5 +92,22 @@ describe("extractName", () => {
 
   it("renvoie null sans présentation", () => {
     assert.equal(extractName("Comment ça va ?"), null);
+  });
+});
+
+describe("sharesStem", () => {
+  it("rapproche les formes d'un même mot", () => {
+    assert.equal(sharesStem("perd", "perdent"), true);
+    assert.equal(sharesStem("cle", "cle"), true);
+  });
+
+  it("distingue les mots qui se ressemblent seulement au début", () => {
+    assert.equal(sharesStem("montagne", "montre"), false);
+  });
+});
+
+describe("normalize et ligatures", () => {
+  it("décompose « œ » et « æ »", () => {
+    assert.equal(normalize("Cœur et ex æquo"), "coeur et ex aequo");
   });
 });

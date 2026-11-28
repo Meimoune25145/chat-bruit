@@ -12,17 +12,21 @@ import {
   NAME_CALLS,
   OPENINGS,
   PRESENTATION,
+  REASONING_PATTERNS,
   SHOUT_REACTIONS,
   SLOW_THINKING_LINES,
   SULK_PREFIXES,
+  THEMES,
   THINKING_LINES,
   TOPIC_CALLBACKS,
 } from "./content";
 import {
   INTENTS_WITHOUT_OPENING,
   detectEasterEgg,
-  detectIntent,
+  isDomainIntent,
   isShouting,
+  phraseMatchesIntent,
+  rankIntents,
 } from "./intents";
 import { decideMood } from "./moods";
 import { chance, defaultRng, pick, pickFresh } from "./random";
@@ -30,8 +34,10 @@ import {
   capitalize,
   extractFacts,
   extractName,
-  extractTopic,
+  extractTopics,
   meaningfulWords,
+  sharesStem,
+  type TopicCandidate,
 } from "./text";
 import type {
   EasterEggId,
@@ -69,9 +75,15 @@ function needsTopic(template: string): boolean {
   return /\{(sujet|Sujet|de_sujet)\}/.test(template);
 }
 
-type FillContext = { rng: Rng; topic: Topic | null; userName: string | null };
+type FillContext = {
+  rng: Rng;
+  topic: Topic | null;
+  userName: string | null;
+  /** Images absurdes du thème de la question, pour {analogie}. */
+  analogies: readonly string[];
+};
 
-function fill(template: string, { rng, topic, userName }: FillContext): string {
+function fill(template: string, { rng, topic, userName, analogies }: FillContext): string {
   return template.replace(/\{(\w+)\}/g, (placeholder, key: string) => {
     switch (key) {
       case "sujet":
@@ -82,6 +94,8 @@ function fill(template: string, { rng, topic, userName }: FillContext): string {
         return topic?.de ?? placeholder;
       case "objet":
         return pick(rng, ABSURD_OBJECTS);
+      case "analogie":
+        return pick(rng, analogies);
       case "philosophe":
         return pick(rng, FAKE_PHILOSOPHERS);
       case "nom":
@@ -94,18 +108,53 @@ function fill(template: string, { rng, topic, userName }: FillContext): string {
   });
 }
 
-function corePool(
-  intent: IntentId,
-  egg: EasterEggId | null,
-  topic: Topic | null,
-  rng: Rng,
-): string[] {
+/**
+ * Choisit, parmi les sujets possibles, celui qui parle vraiment du domaine :
+ * dans « Pourquoi les humains travaillent… pour acheter… », on préfère un
+ * groupe nominal lié à la consommation plutôt que « les humains ».
+ */
+function chooseTopic(candidates: TopicCandidate[], intent: IntentId): Topic | null {
+  let best: TopicCandidate | null = null;
+  let bestScore = -Infinity;
+  for (const candidate of candidates) {
+    let value = 0;
+    if (isDomainIntent(intent) && phraseMatchesIntent(candidate.plain, intent)) value += 2;
+    if (candidate.agent) value -= 1;
+    if (value > bestScore) {
+      best = candidate;
+      bestScore = value;
+    }
+  }
+  return best ? { plain: best.plain, de: best.de } : null;
+}
+
+/**
+ * Les réponses possibles pour le cœur. Règle de pertinence :
+ *   - domaine connu → réponses du thème + raisonnements nourris de ses images ;
+ *   - tournure ou question libre AVEC sujet → uniquement des phrases qui le citent ;
+ *   - sans domaine ni sujet → seulement là, des réponses passe-partout.
+ */
+function corePool(intent: IntentId, egg: EasterEggId | null, topic: Topic | null): string[] {
   if (egg) return EASTER_EGGS[egg];
   if (intent === "presentation") return PRESENTATION;
-  if (intent === "general" || intent === "easterEgg") {
-    return topic && chance(rng, 0.75) ? GENERIC_WITH_TOPIC : GENERIC_WITHOUT_TOPIC;
+
+  const usable = (pool: readonly string[]) =>
+    pool.filter((template) => topic !== null || !needsTopic(template));
+
+  if (isDomainIntent(intent)) {
+    return usable([...THEMES[intent].cores, ...REASONING_PATTERNS]);
   }
-  return CORES[intent];
+
+  if (intent === "general" || intent === "easterEgg" || intent === "pourquoi" || intent === "ouinon") {
+    const shaped = intent === "pourquoi" || intent === "ouinon" ? CORES[intent] : [];
+    if (topic) {
+      // Avec un sujet, on refuse les phrases qui ne le citent pas.
+      return [...shaped, ...GENERIC_WITH_TOPIC, ...REASONING_PATTERNS].filter(needsTopic);
+    }
+    return shaped.length > 0 ? usable(shaped) : GENERIC_WITHOUT_TOPIC;
+  }
+
+  return usable(CORES[intent]);
 }
 
 /** Sélecteur qui mémorise chaque phrase choisie, pour ne pas la resservir trop vite. */
@@ -130,16 +179,18 @@ export function respond(
   rng: Rng = defaultRng,
 ): EngineReply {
   const introducedName = extractName(question);
-  // « Je m'appelle X » : X est un prénom, pas un sujet de conversation.
-  const topic = introducedName ? null : extractTopic(question);
   const egg = detectEasterEgg(question);
-  const intent: IntentId = egg
-    ? "easterEgg"
-    : detectIntent(question, introducedName !== null);
+  const ranking = rankIntents(question, introducedName !== null);
+  const intent: IntentId = egg ? "easterEgg" : ranking.primary;
+  const secondaryIntent = egg ? null : ranking.secondary;
+  // « Je m'appelle X » : X est un prénom, pas un sujet de conversation.
+  const topic = introducedName ? null : chooseTopic(extractTopics(question), intent);
+
   const shouting = isShouting(question);
   const sulking = state.sulk > 0 && intent !== "excuse" && intent !== "merci";
   const userName = introducedName ?? state.userName;
-  const context: FillContext = { rng, topic, userName };
+  const analogies = isDomainIntent(intent) ? THEMES[intent].analogies : ABSURD_OBJECTS;
+  const context: FillContext = { rng, topic, userName, analogies };
   const { recent, take } = createPicker(rng, state.recent);
 
   const parts: string[] = [];
@@ -159,21 +210,24 @@ export function respond(
     parts.push(take(OPENINGS));
   }
 
-  // 4. Le cœur de la réponse, qui rebondit sur la question.
-  const pool = corePool(intent, egg, topic, rng).filter(
-    (template) => topic !== null || !needsTopic(template),
-  );
+  // 4. Le cœur de la réponse, toujours lié au sujet ou au domaine.
+  const pool = corePool(intent, egg, topic);
   const relevant = relevantTemplates(question, pool, recent);
   const corePick = relevant.length > 0 && chance(rng, 0.8) ? relevant : pool;
-  parts.push(fill(take(corePick.length > 0 ? corePick : GENERIC_WITHOUT_TOPIC), context));
+  const core = fill(take(corePick.length > 0 ? corePick : GENERIC_WITHOUT_TOPIC), context);
+  parts.push(core);
 
-  // 5. Mauvaise foi : il ressort (et déforme) ce qu'on lui a dit avant…
+  // 5. La chute : mauvaise foi (souvenir déformé), chute du thème, ou sentence.
   const callback = egg ? null : memoryCallback(state, topic, rng, take);
   if (callback) {
     parts.push(callback);
-  } else if (calm && chance(rng, 0.4)) {
-    // … ou conclut avec une sentence définitive.
-    parts.push(take(CLOSINGS));
+  } else if (calm) {
+    const afterthought = themedAfterthought(intent, secondaryIntent, rng);
+    if (afterthought && chance(rng, 0.55)) {
+      parts.push(take(afterthought));
+    } else if (chance(rng, isDomainIntent(intent) ? 0.2 : 0.4)) {
+      parts.push(take(CLOSINGS));
+    }
   }
 
   // 6. Le temps de « réflexion » : plus la question est longue, plus il réfléchit.
@@ -205,11 +259,28 @@ export function respond(
   return {
     reply: parts.join(" "),
     intent,
+    secondaryIntent,
+    core,
     mood,
     thinkingLine,
     thinkingMs,
     state: nextState,
   };
+}
+
+/**
+ * Chute liée au thème. Si la question mêle deux domaines (travail +
+ * consommation), la chute vient une fois sur deux du second : les deux
+ * facettes de la question sont alors évoquées.
+ */
+function themedAfterthought(
+  intent: IntentId,
+  secondary: IntentId | null,
+  rng: Rng,
+): readonly string[] | null {
+  if (isDomainIntent(secondary) && chance(rng, 0.5)) return THEMES[secondary].afterthoughts;
+  if (isDomainIntent(intent)) return THEMES[intent].afterthoughts;
+  return null;
 }
 
 /** Réponse au code Konami : pas de question, pas de réflexion, juste du cosmique. */
@@ -235,12 +306,12 @@ function relevantTemplates(
   pool: readonly string[],
   recent: readonly string[],
 ): string[] {
-  const questionWords = meaningfulWords(question);
-  if (questionWords.size === 0) return [];
+  const questionWords = [...meaningfulWords(question)];
+  if (questionWords.length === 0) return [];
   return pool.filter((template) => {
     if (recent.includes(template)) return false;
     for (const word of meaningfulWords(template)) {
-      if (questionWords.has(word)) return true;
+      if (questionWords.some((questionWord) => sharesStem(word, questionWord))) return true;
     }
     return false;
   });
@@ -252,7 +323,7 @@ function memoryCallback(
   rng: Rng,
   take: (pool: readonly string[]) => string,
 ): string | null {
-  if (state.turn === 0 || !chance(rng, 0.3)) return null;
+  if (state.turn === 0 || !chance(rng, 0.25)) return null;
 
   if (state.facts.length > 0 && chance(rng, 0.6)) {
     const fact = pick(rng, state.facts);

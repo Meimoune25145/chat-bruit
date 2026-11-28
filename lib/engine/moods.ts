@@ -44,7 +44,14 @@ export function decideMood(
       return chance(rng, 0.7) ? "inspire" : "confus";
     case "tech":
     case "argent":
+    case "consommation":
       return chance(rng, 0.7) ? "complotiste" : "confus";
+    case "meteo":
+    case "etudes":
+    case "quotidien":
+      return chance(rng, 0.5) ? "endormi" : "confus";
+    case "travail":
+      return chance(rng, 0.5) ? "endormi" : "complotiste";
     case "acquiescement":
       return chance(rng, 0.6) ? "endormi" : "neutre";
     default:
